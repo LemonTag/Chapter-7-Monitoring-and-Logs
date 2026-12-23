@@ -3,12 +3,25 @@
 
 ## Scenario
 2 to 3 sentences. What was the situation and what question did the investigation answer? Frame it like a work ticket, not homework.
+The task was to investigate with an odd activity. The job is is to weite a KQL quries that surface the anomaly and reconstruct what happen.
 
 ## Environment
 One list: platform, services, tools, access level. Honest framing: "live multi-user Azure training tenant, Reader access."
+| Component | Details |
+|---|---|
+| Platform | Microsoft Azure |
+| Environment | Live multi-user training tenant |
+| Compute | Azure Function App |
+| Storage | Azure Storage Account |
+| Identity | Microsoft Entra ID |
+| Secrets | Azure Key Vault |
+| Networking | Private Endpoint |
+| Tools | Azure Portal, Web Browser |
+| Access Level | Reader |
 
 ## Investigation
 The core. Numbered steps IN YOUR OWN WORDS: what you looked at, what you found, what you concluded at each step. 6 to 12 screenshots of meaningful moments (portal views, query results, before/after).
+
 
 ## What broke / what surprised me
 The most credible section in the document. Dead ends, wrong guesses, the thing that took an hour. Employers know real work is messy. This section separates you from certificate collectors.
