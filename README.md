@@ -1,1 +1,42 @@
 # Chapter-7-Monitoring-and-Logs
+
+
+## Scenario
+2 to 3 sentences. What was the situation and what question did the investigation answer? Frame it like a work ticket, not homework.
+
+## Environment
+One list: platform, services, tools, access level. Honest framing: "live multi-user Azure training tenant, Reader access."
+
+## Investigation
+The core. Numbered steps IN YOUR OWN WORDS: what you looked at, what you found, what you concluded at each step. 6 to 12 screenshots of meaningful moments (portal views, query results, before/after).
+
+## What broke / what surprised me
+The most credible section in the document. Dead ends, wrong guesses, the thing that took an hour. Employers know real work is messy. This section separates you from certificate collectors.
+
+## Findings and recommendations
+What you determined, plus 2 or 3 recommendations as if you were reporting to the resource owner.
+
+## What I learned
+3 to 5 bullets. At least one technical, one "what I'd do differently."
+
+
+
+HOW TO WRITE IT: THE HUNT, THEN THE GAP
+
+THE TICKET: Quote the handoff you were given in two sentences. An account is misbehaving, somewhere in this workspace, with almost no context. Set the scenario as this is what a real ticket actually looks like.
+
+
+
+THE HUNT: Two short sections. How you oriented in a workspace you did not know, then how you narrowed to the one account. Describe the outlier pattern in concept. This is the "I can read logs" half, so keep it confident and specific about method.
+
+
+
+THE GAP: Two findings, both detection failures. One resource had its logging disabled, which is a recognized defense-evasion technique (MITRE ATT&CK T1685: Defense Impairment), not a mistake per se. And the alert that covered this pattern was tuned so high the burst never tripped it. Present both as gaps in the monitoring, each with the impact: with that logging off, a defender loses visibility into who is reaching the data and how.
+
+
+
+WHAT I WOULD DO: Four lines of remediation and this is what makes it a defender's report. Re-enable the logging and say plainly that doing so does not retroactively recover the logs that are missing: lesson 7.3 covers why, since a diagnostic setting only applies to new events. Enforce it with Azure Policy so every storage account gets its diagnostic setting deployed automatically and a missing one shows up as non-compliant instead of silently dark. Add an activity log alert on diagnostic-setting deletes, because that operation is a high-signal event worth paging someone on. Retune the sign-in alert with lesson 7.4's tools, narrowing its scope instead of leaning on one blanket threshold, and keep a workbook as the backup so a human can see a spike the rule missed. Ending on the fix is how these play out in real SOCs.
+
+
+
+THE SIGN-OFF: One line. You oriented, hunted, found the evasion, exposed the detection gap and confirmed it on a dashboard. That is the general flow of a real monitoring investigation and now you'll have it in your repo.
