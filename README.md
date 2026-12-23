@@ -44,7 +44,32 @@ The global search returned records containing the SOC-1058 ticket reference. Thi
 **Objective** Examine the failed sign-ins
 
 **Investigation** 
-- 
+- Finding sign-in failures
+- find the one user account
+- used KQL to find the one account
+
+**Finding**
+Found the user with the most failed Signins using this code 
+``` LabSigninLogs_CL
+| where TimeGenerated > ago(730d)
+| where ResultType_d != 0
+| summarize FailedSignins = count() by UserPrincipalName_s
+| sort by FailedSignins desc
+| take 10 ```
+
+
+<img width="289" height="323" alt="Screenshot 2026-12-23 184151" src="https://github.com/user-attachments/assets/39276f41-bee9-49c8-8a77-c65ee161e05c" />
+
+After that it was looking for the suspicious user in the data
+
+
+
+
+
+
+
+
+
 
 
 
