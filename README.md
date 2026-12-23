@@ -55,17 +55,24 @@ Found the user with the most failed Signins using this code
 | where ResultType_d != 0
 | summarize FailedSignins = count() by UserPrincipalName_s
 | sort by FailedSignins desc
-| take 10 ```
-
+| take 10 
+```
 
 <img width="289" height="323" alt="Screenshot 2026-12-23 184151" src="https://github.com/user-attachments/assets/39276f41-bee9-49c8-8a77-c65ee161e05c" />
 
 After that it was looking for the suspicious user in the data
+```LabSigninLogs_CL
+| where TimeGenerated > ago(730d)
+| where UserPrincipalName_s == "the_upn_from_above"
+| project TimeGenerated, ResultType_d, IPAddress_s, AppDisplayName_s
+| sort by TimeGenerated asc
+```
+<img width="529" height="458" alt="Screenshot 2026-12-23 184858" src="https://github.com/user-attachments/assets/47a3a868-772e-467e-8d85-2052b6f935b1" />
 
+I then added the ```UserAgent_s``` in the code to look at who is the user agent. 
+<img width="767" height="452" alt="Screenshot 2026-12-23 185428" src="https://github.com/user-attachments/assets/a2c08d1f-05c2-47af-8d0f-61f024775c5d" />
 
-
-
-
+### Stop 3 - Gap Check
 
 
 
