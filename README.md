@@ -12,15 +12,40 @@ One list: platform, services, tools, access level. Honest framing: "live multi-u
 | Platform | Microsoft Azure |
 | Environment | Live multi-user training tenant |
 | Compute | Azure Function App |
-| Storage | Azure Storage Account |
 | Identity | Microsoft Entra ID |
 | Secrets | Azure Key Vault |
 | Networking | Private Endpoint |
-| Tools | Azure Portal, Web Browser |
 | Access Level | Reader |
+| language | KQL | 
 
 ## Investigation
 The core. Numbered steps IN YOUR OWN WORDS: what you looked at, what you found, what you concluded at each step. 6 to 12 screenshots of meaningful moments (portal views, query results, before/after).
+
+
+### Stop 1 - Orient
+**objective**  Get familiar with the Log Analytics workspace and locate the initial investigation notes for ticket SOC-1058.
+
+**Investigation**
+- Opened the rg-madhat-lab-chap7 resource group and located the law-madhat-lab-chap7 Log Analytics workspace.
+- Opened the workspace and navigated to Logs.
+- Set the time range to July 19–20, 2026, around midnight to narrow down the relevant events.
+- Used the KQL global search operator to search all available tables for the ticket number SOC-1058.
+- Reviewed the returned records to locate the handoff notes left by the previous shift.
+``` search "SOC-1050" ```
+
+**Finding:**
+The global search returned records containing the SOC-1058 ticket reference. This gave me an entry point into the investigation and helped identify where to look for additional information about the suspicious account. 
+
+**Screenshot - Ticket SOC-1050**
+<img width="832" height="360" alt="Screenshot 2026-12-23 161933" src="https://github.com/user-attachments/assets/bd1319f1-caee-473a-aeb3-21a0ac5e2100" />
+
+
+### Stop 2 - : KQL Hunt
+**Objective** Examine the failed sign-ins
+
+**Investigation** 
+- 
+
 
 
 ## What broke / what surprised me
