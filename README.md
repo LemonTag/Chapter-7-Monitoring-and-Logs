@@ -1,144 +1,297 @@
-# Chapter-7-Monitoring-and-Logs
+# Chapter 7 – Monitoring and Logs
+## SOC Investigation Report – SOC-1058
 
+### Scenario
 
-## Scenario
-2 to 3 sentences. What was the situation and what question did the investigation answer? Frame it like a work ticket, not homework.
-The task was to investigate with an odd activity. The job is is to weite a KQL quries that surface the anomaly and reconstruct what happen.
+The Security Operations Center (SOC) received a ticket reporting unusual activity from an account within the Azure environment. The objective was to investigate the suspicious sign-in activity using KQL, identify the account responsible, and determine whether any monitoring controls had been disabled or failed to detect the activity.
 
-## Environment
-One list: platform, services, tools, access level. Honest framing: "live multi-user Azure training tenant, Reader access."
+### The Ticket – SOC-1058
+
+> An account is misbehaving somewhere in this Log Analytics workspace. There is very little information about the activity, and the previous shift has left a handoff note. Investigate the available logs, identify the suspicious activity, and determine what happened.
+
+### Environment
+
 | Component | Details |
 |---|---|
 | Platform | Microsoft Azure |
-| Environment | Live multi-user training tenant |
+| Environment | Live, simulated multi-user training tenant |
+| Logging | Azure Log Analytics |
 | Compute | Azure Function App |
 | Identity | Microsoft Entra ID |
 | Secrets | Azure Key Vault |
 | Networking | Private Endpoint |
-| Access Level | Reader |
-| language | KQL | 
+| Access Level | Reader / Log Analytics Reader |
+| Query Language | Kusto Query Language (KQL) |
+
+---
 
 ## Investigation
-The core. Numbered steps IN YOUR OWN WORDS: what you looked at, what you found, what you concluded at each step. 6 to 12 screenshots of meaningful moments (portal views, query results, before/after).
 
+### Stop 1 – Orient: Understanding the Workspace
 
-### Stop 1 - Orient
-**objective**  Get familiar with the Log Analytics workspace and locate the initial investigation notes for ticket SOC-1058.
+**Objective:** Become familiar with the Log Analytics workspace and locate the initial investigation notes for ticket SOC-1058.
 
-**Investigation**
-- Opened the rg-madhat-lab-chap7 resource group and located the law-madhat-lab-chap7 Log Analytics workspace.
-- Opened the workspace and navigated to Logs.
-- Set the time range to July 19–20, 2026, around midnight to narrow down the relevant events.
-- Used the KQL global search operator to search all available tables for the ticket number SOC-1058.
-- Reviewed the returned records to locate the handoff notes left by the previous shift.
-``` search "SOC-1050" ```
+**Investigation:**
+
+1. Opened the `rg-madhat-lab-chap7` resource group.
+2. Located the `law-madhat-lab-chap7` Log Analytics workspace.
+3. Opened the workspace and navigated to the Logs blade.
+4. Set the time range to include July 19, 2026.
+5. Used the KQL `search` operator to search across all available tables for the ticket reference.
+
+**KQL Query:**
+
+```kql
+search "SOC-1058"
+```
 
 **Finding:**
-The global search returned records containing the SOC-1058 ticket reference. This gave me an entry point into the investigation and helped identify where to look for additional information about the suspicious account. 
 
-**Screenshot - Ticket SOC-1050**
-<img width="832" height="360" alt="Screenshot 2026-12-23 161933" src="https://github.com/user-attachments/assets/bd1319f1-caee-473a-aeb3-21a0ac5e2100" />
+The search returned a record containing the SOC-1058 ticket reference. This record contained the handoff information left by the previous shift.
 
+This gave me a starting point for the investigation and helped establish that the primary concern was unusual sign-in activity from a user account.
 
-### Stop 2 - : KQL Hunt
-**Objective** Examine the failed sign-ins
+**Screenshot Evidence:** Ticket SOC-1058 handoff record.
 
-**Investigation** 
-- Finding sign-in failures
-- find the one user account
-- used KQL to find the one account
+---
 
-**Finding**
-Found the user with the most failed Signins using this code 
-``` LabSigninLogs_CL
+### Stop 2 – KQL Hunt: Identifying the Suspicious Account
+
+**Objective:** Examine failed sign-ins, identify the account with unusual authentication activity, and investigate whether a successful sign-in followed the failures.
+
+**Investigation:**
+
+I started by examining the custom `LabSigninLogs_CL` table, which contained the sign-in activity collected for the training environment.
+
+Rather than manually reviewing every sign-in record, I used KQL to count failed sign-ins by user account and sort the results from highest to lowest.
+
+**KQL Query – Finding the Accounts with the Most Failed Sign-ins:**
+
+```kql
+LabSigninLogs_CL
 | where TimeGenerated > ago(730d)
 | where ResultType_d != 0
 | summarize FailedSignins = count() by UserPrincipalName_s
 | sort by FailedSignins desc
-| take 10 
+| take 10
 ```
 
-<img width="289" height="323" alt="Screenshot 2026-12-23 184151" src="https://github.com/user-attachments/assets/39276f41-bee9-49c8-8a77-c65ee161e05c" />
+**Finding:**
 
-After that it was looking for the suspicious user in the data
-```LabSigninLogs_CL
+The query ranked user accounts by their number of failed sign-in attempts. The account at the top of the results stood out from the rest and became the primary account for further investigation.
+
+I then ran a second query to examine the sign-in history for that specific account.
+
+**KQL Query – Investigating the Suspicious User:**
+
+```kql
+LabSigninLogs_CL
 | where TimeGenerated > ago(730d)
 | where UserPrincipalName_s == "the_upn_from_above"
 | project TimeGenerated, ResultType_d, IPAddress_s, AppDisplayName_s
 | sort by TimeGenerated asc
 ```
-<img width="529" height="458" alt="Screenshot 2026-12-23 184858" src="https://github.com/user-attachments/assets/47a3a868-772e-467e-8d85-2052b6f935b1" />
 
-I then added the ```UserAgent_s``` in the code to look at who is the user agent. 
-<img width="767" height="452" alt="Screenshot 2026-12-23 185428" src="https://github.com/user-attachments/assets/a2c08d1f-05c2-47af-8d0f-61f024775c5d" />
+**Finding:**
 
-### Stop 3 - Gap Check
-I then went into logs and I turned all the Azure Activity I deleted the code that I didn't need and left me with 
-``` 
+The results showed repeated failed authentication attempts associated with the same account. I also found a successful sign-in following the failed attempts.
+
+Most of the failed attempts returned error code `50126`, indicating an invalid username or password.
+
+The successful sign-in was particularly important because it showed that the activity did not consist entirely of unsuccessful login attempts.
+
+I added the `UserAgent_s` field to the query to examine what browser or client the successful sign-in reported using.
+
+**Additional field:**
+
+```kql
+UserAgent_s
+```
+
+**Finding:**
+
+The successful sign-in contained a User-Agent value that provided another detail to investigate. The lab instructed me to examine what browser the successful sign-in claimed to be using and use that record to identify the hunt flag.
+
+**Screenshot Evidence:**
+- Failed sign-ins ranked by user.
+- Suspicious account's sign-in history.
+- Successful sign-in and User-Agent information.
+
+---
+
+### Stop 3 – Gap Check: Finding the Missing Logs
+
+**Objective:** Determine whether the resources involved in the investigation were collecting the necessary security logs.
+
+**Investigation:**
+
+After identifying the suspicious account, the next step was to determine whether there was enough logging information available to investigate what happened after the successful sign-in.
+
+I opened the `stmadhatlabchap7` storage account and checked its Diagnostic settings blade.
+
+I discovered that no diagnostic settings were currently configured.
+
+This meant the storage account was not sending its StorageRead, StorageWrite, and StorageDelete activity logs to the Log Analytics workspace.
+
+I then investigated Azure Activity logs to determine whether someone had previously deleted the diagnostic setting.
+
+**Initial KQL Query:**
+
+```kql
 AzureActivity
 | project TimeGenerated, Caller, OperationName, ActivityStatus, _ResourceId
 ```
-I then added the code to narrow down the search
-```
+
+I narrowed the results to diagnostic-setting deletion operations.
+
+**KQL Query – Finding Diagnostic Setting Deletions:**
+
+```kql
+AzureActivity
 | where TimeGenerated > ago(730d)
 | where OperationNameValue endswith "diagnosticsettings/delete"
 | project TimeGenerated, Caller, OperationName, ActivityStatus, _ResourceId
-
 ```
-Finally the resource field was examined to identify the deleted setting 
 
-<img width="947" height="413" alt="Screenshot 2026-12-23 193754" src="https://github.com/user-attachments/assets/47ece381-cb9f-4f01-bdf4-decd96783b2b" />
+**Finding:**
 
+The Azure Activity logs revealed a deletion operation involving the storage account's diagnostic settings.
 
-### Stop 4 -  Alert Gap
+This established that logging had previously been configured and was subsequently removed.
 
-The rule found all the failed sign in and showed how many sign in there were
+The important discovery was that disabling the diagnostic setting did not erase the management activity that recorded its deletion. Azure Activity logs still provided evidence that the monitoring configuration had been changed.
 
-<img width="332" height="103" alt="image" src="https://github.com/user-attachments/assets/76987def-1045-497a-9b3c-a6b24f064016" />
+However, the missing diagnostic setting created a significant visibility gap.
 
+Without StorageRead, StorageWrite, and StorageDelete logs, security analysts would have reduced visibility into:
 
+- Who accessed or downloaded files from the storage account.
+- Whether files were uploaded, modified, or deleted.
+- Which IP addresses accessed the storage account.
+- How the stored data was accessed.
 
-### Stop 5 - Visualizing the Anomaly
-Went into the workbooks 
-<img width="958" height="478" alt="Screenshot 2026-12-24 144741" src="https://github.com/user-attachments/assets/b85e8753-f13b-445a-8cad-5e4e4c5d6f53" />
+This is consistent with defense impairment: disabling security logging can make suspicious activity harder to investigate.
 
+**Screenshot Evidence:** Azure Activity query showing the diagnostic-setting deletion.
 
-Found the large spike of failed attempts 
-<img width="959" height="476" alt="Screenshot 2026-12-24 145054" src="https://github.com/user-attachments/assets/5911aa63-bea3-4616-92de-bd0ed84de39e" />
+---
 
+### Stop 4 – Alert Gap: Why Was Nobody Notified?
 
+**Objective:** Determine why the suspicious sign-in activity was not detected by the existing automated alert.
 
-## What broke / what surprised me
-The most credible section in the document. Dead ends, wrong guesses, the thing that took an hour. Employers know real work is messy. This section separates you from certificate collectors.
+**Investigation:**
 
+After identifying the suspicious sign-in pattern, I investigated the `alert-failed-signins` alert rule in the `rg-madhat-lab-chap7` resource group.
 
+I opened the alert rule and reviewed its condition and KQL query.
 
+The purpose was to compare the alert's configured threshold against the number of failed sign-ins identified during the investigation.
 
+**Finding:**
 
-## Findings and recommendations
-What you determined, plus 2 or 3 recommendations as if you were reporting to the resource owner.
+The alert rule was configured to trigger only when failed sign-ins exceeded a specific `FailedCount` threshold within an hour.
 
-## What I learned
-3 to 5 bullets. At least one technical, one "what I'd do differently."
+The threshold was set too high to detect the suspicious burst of failed sign-ins found in Stop 2.
 
+As a result, the activity was present in the logs and could be identified through a manual KQL investigation, but the automated alert did not trigger.
 
+This revealed a second monitoring gap: collecting security data is not enough if the detection rules are not configured to recognize the activity.
 
-HOW TO WRITE IT: THE HUNT, THEN THE GAP
+**Alert threshold:** [Insert the actual FailedCount threshold from the alert rule.]
 
-THE TICKET: Quote the handoff you were given in two sentences. An account is misbehaving, somewhere in this workspace, with almost no context. Set the scenario as this is what a real ticket actually looks like.
+**Screenshot Evidence:** Alert rule condition and configured threshold.
 
+---
 
+### Stop 5 – Visualizing the Anomaly
 
-THE HUNT: Two short sections. How you oriented in a workspace you did not know, then how you narrowed to the one account. Describe the outlier pattern in concept. This is the "I can read logs" half, so keep it confident and specific about method.
+**Objective:** Use an Azure Workbook to visualize the suspicious sign-in activity and confirm the anomaly.
 
+**Investigation:**
 
+I navigated back to the Log Analytics workspace and opened Monitoring > Workbooks.
 
-THE GAP: Two findings, both detection failures. One resource had its logging disabled, which is a recognized defense-evasion technique (MITRE ATT&CK T1685: Defense Impairment), not a mistake per se. And the alert that covered this pattern was tuned so high the burst never tripped it. Present both as gaps in the monitoring, each with the impact: with that logging off, a defender loses visibility into who is reaching the data and how.
+I located and opened the `Sign-Ins Anomaly` workbook.
 
+The workbook used KQL queries to visualize authentication results over time and compare suspicious activity against normal sign-in patterns.
 
+**Finding:**
 
-WHAT I WOULD DO: Four lines of remediation and this is what makes it a defender's report. Re-enable the logging and say plainly that doing so does not retroactively recover the logs that are missing: lesson 7.3 covers why, since a diagnostic setting only applies to new events. Enforce it with Azure Policy so every storage account gets its diagnostic setting deployed automatically and a missing one shows up as non-compliant instead of silently dark. Add an activity log alert on diagnostic-setting deletes, because that operation is a high-signal event worth paging someone on. Retune the sign-in alert with lesson 7.4's tools, narrowing its scope instead of leaning on one blanket threshold, and keep a workbook as the backup so a human can see a spike the rule missed. Ending on the fix is how these play out in real SOCs.
+The workbook displayed a significant spike in failed sign-in attempts compared with the normal baseline activity.
 
+This provided a visual confirmation of the anomaly discovered during the KQL investigation.
 
+It also demonstrated why workbooks are useful alongside automated alerts. Even when an alert rule fails to trigger, analysts can use dashboards to identify unusual patterns in the collected data.
 
-THE SIGN-OFF: One line. You oriented, hunted, found the evasion, exposed the detection gap and confirmed it on a dashboard. That is the general flow of a real monitoring investigation and now you'll have it in your repo.
+**Screenshot Evidence:**
+- Sign-Ins Anomaly workbook.
+- Chart displaying the spike in failed authentication attempts.
+
+---
+
+## What Broke / What Surprised Me
+
+The most challenging part of this investigation was understanding the KQL queries and what each operator was doing.
+
+At first, I had difficulty understanding how the different parts of a query worked together. I needed to spend additional time reading the code, understanding the filters, and figuring out how the results helped answer the investigation questions.
+
+Another important discovery was that a resource could have its diagnostic settings deleted while the deletion itself remained visible in Azure Activity logs.
+
+I also learned that having an alert configured does not automatically mean suspicious activity will be detected. The threshold matters. If it is set too high, an alert can miss activity that an analyst could otherwise identify by reviewing the logs.
+
+---
+
+## Findings and Recommendations
+
+### Findings
+
+The investigation identified three important findings:
+
+1. **Suspicious authentication activity:** One user account showed an unusual concentration of failed sign-in attempts followed by a successful authentication. The successful sign-in provided additional information through its User-Agent field.
+
+2. **Disabled storage logging:** The `stmadhatlabchap7` storage account had no diagnostic settings configured. Azure Activity logs showed that its diagnostic settings had previously been deleted. This removed visibility into storage read, write, and delete operations.
+
+3. **Insufficient alert detection:** The `alert-failed-signins` rule had a threshold that was too high to detect the suspicious burst of failed sign-ins. The anomaly was visible in the logs but did not trigger the automated alert.
+
+### Recommendations
+
+**1. Restore diagnostic logging.**
+
+Re-enable diagnostic settings on the storage account and send StorageRead, StorageWrite, and StorageDelete logs to the Log Analytics workspace.
+
+This will restore visibility into future storage activity. However, re-enabling logging will not recover historical events that were never collected while logging was disabled.
+
+**2. Enforce logging through Azure Policy.**
+
+Implement an Azure Policy that automatically deploys the required diagnostic settings to storage accounts. Configure compliance monitoring so that storage accounts missing the required settings are identified as non-compliant.
+
+This reduces the chance of a storage account silently operating without security logging.
+
+**3. Create an alert for diagnostic-setting deletions.**
+
+Configure an Azure Activity Log alert that detects diagnostic-setting deletion operations.
+
+Because disabling logging can significantly affect an investigation, these operations should generate an immediate notification for the security team.
+
+**4. Improve sign-in alert detection.**
+
+Review and retune the `alert-failed-signins` rule. Use a more appropriate threshold and narrow the detection scope rather than relying on one blanket threshold for all users and activity.
+
+Keep the Sign-Ins Anomaly workbook available as an additional monitoring method so analysts can identify suspicious spikes that automated alerts might miss.
+
+---
+
+## What I Learned
+
+- I learned how to use KQL to search through Log Analytics tables, filter events, count failed sign-ins, and investigate suspicious user accounts.
+- I learned how to identify unusual authentication patterns and examine a successful sign-in using additional information such as IP addresses and User-Agent values.
+- I learned that deleting diagnostic settings can create a visibility gap and that Azure Activity logs can provide evidence of changes to monitoring configurations.
+- I learned that an alert can fail to detect suspicious activity when its threshold is configured too high, even when the underlying events are being collected.
+- I learned how Azure Workbooks can help visualize activity over time and provide another way to identify anomalies. Next time, I would break unfamiliar KQL queries into smaller parts and understand each operator before running the complete query.
+
+---
+
+## Sign-Off
+
+Successfully oriented myself within an unfamiliar Log Analytics workspace, investigated suspicious authentication activity, identified disabled storage logging, uncovered an alert detection gap, and confirmed the anomaly through an Azure Workbook.
