@@ -90,11 +90,30 @@ Finally the resource field was examined to identify the deleted setting
 <img width="947" height="413" alt="Screenshot 2026-12-23 193754" src="https://github.com/user-attachments/assets/47ece381-cb9f-4f01-bdf4-decd96783b2b" />
 
 
+### Stop 4 -  Alert Gap
+
+The rule found all the failed sign in and showed how many sign in there were
+
+<img width="332" height="103" alt="image" src="https://github.com/user-attachments/assets/76987def-1045-497a-9b3c-a6b24f064016" />
+
+
+
+### Stop 5 - Visualizing the Anomaly
+Went into the workbooks 
+<img width="958" height="478" alt="Screenshot 2026-12-24 144741" src="https://github.com/user-attachments/assets/b85e8753-f13b-445a-8cad-5e4e4c5d6f53" />
+
+
+Found the large spike of failed attempts 
+<img width="959" height="476" alt="Screenshot 2026-12-24 145054" src="https://github.com/user-attachments/assets/5911aa63-bea3-4616-92de-bd0ed84de39e" />
 
 
 
 ## What broke / what surprised me
 The most credible section in the document. Dead ends, wrong guesses, the thing that took an hour. Employers know real work is messy. This section separates you from certificate collectors.
+
+
+
+
 
 ## Findings and recommendations
 What you determined, plus 2 or 3 recommendations as if you were reporting to the resource owner.
