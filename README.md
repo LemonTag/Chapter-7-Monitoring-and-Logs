@@ -73,8 +73,21 @@ I then added the ```UserAgent_s``` in the code to look at who is the user agent.
 <img width="767" height="452" alt="Screenshot 2026-12-23 185428" src="https://github.com/user-attachments/assets/a2c08d1f-05c2-47af-8d0f-61f024775c5d" />
 
 ### Stop 3 - Gap Check
+I then went into logs and I turned all the Azure Activity I deleted the code that I didn't need and left me with 
+``` 
+AzureActivity
+| project TimeGenerated, Caller, OperationName, ActivityStatus, _ResourceId
+```
+I then added the code to narrow down the search
+```
+| where TimeGenerated > ago(730d)
+| where OperationNameValue endswith "diagnosticsettings/delete"
+| project TimeGenerated, Caller, OperationName, ActivityStatus, _ResourceId
 
+```
+Finally the resource field was examined to identify the deleted setting 
 
+<img width="947" height="413" alt="Screenshot 2026-12-23 193754" src="https://github.com/user-attachments/assets/47ece381-cb9f-4f01-bdf4-decd96783b2b" />
 
 
 
